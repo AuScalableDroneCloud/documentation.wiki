@@ -6,15 +6,51 @@ Owen Kaluza, Monash University 8/12/2022
 
 ## Intro
 
-Assumed Prior Knowlege: able to get credentials, install requirements and launch a K8s cluster with OpenStack via command line, able to deploy and configure helm charts on K8s.
+Assumed Prior Knowledge: able to get credentials, install requirements and launch a K8s cluster with OpenStack via command line, able to deploy and configure helm charts on K8s.
 
 Requirements: access to Nectar OpenStack, access to a GPU powered instance flavour (We have GPU hardware via a special allocation at Monash, to create a GPU cluster you need access to a GPU powered flavour on the Nectar cloud)
 
 ## OpenStack Magnum
 
-What it does, how we are using it, creating a template, using existing templates, note about the new 1.23 templates and issues we've had. (More info?)
+Spins up K8s clusters using OpenStack APIs and resources. Works really nicely and does a huge amount of work for us, if a bit quirky at times (`kubectl -n kube-system delete pod -l app=flannel`), debugging issues can be difficult though.
 
-## OpenStack magnum nodegroups - a brief primer
+To launch our clusters for ASDC we use a script which creates a custom template and then use that to spin up the cluster
+
+https://github.com/AuScalableDroneCloud/DronesVL
+
+```
+commands
+```
+
+The example templates at: https://dashboard.rc.nectar.org.au/project/cluster_templates provide the base parameters.
+Each version of Kubernetes needs a specific image:
+- v1.21.1 - [fedora-coreos-32](https://dashboard.rc.nectar.org.au/project/images/fedora-coreos-32/)
+- v1.23.8 - [fedora-coreos-35](https://dashboard.rc.nectar.org.au/project/images/fedora-coreos-35/)
+
+First thing I learned, the container image is not something you can change, so I had to learn about Fedora CoreOS, which caused me some confusion when I started as there had been a recent merge of two projects (Fedora Atomic and CoreOS), making it incredibly difficult to get relevant search results. It is only loosely related to the old CoreOS and is basically an immutable container optimised version of Fedora.
+This makes it difficult to debug and test certain things as you can't just install some packages in the node, everything needs to run in a container, eventually you get used to it, and when things are running well you should never be messing around in the nodes anyway.
+
+## OpenStack Magnum Nodegroups - a brief primer
+
+In all the provided templates and examples, you only have the option of selecting an image flavour for the "master" node and the "minion" nodes.
+So what if you want to use multiple flavours for minions? (eg: a standard node and a GPU powered node)
+
+### Nodegroups to the rescue! 
+This is not a well docoumented feature, but in practice it works well and is stable: https://specs.openstack.org/openstack/magnum-specs/specs/stein/magnum-nodegroups.html
+
+It is actually really nice when running, as we gain the abilities to spin up our GPU nodes separately, run separate GPU clusters for different types of hardware, the clusters can be brought down and spun up again or resized on the fly without effecting the main cluster and interrupting the web services.
+
+TODO: command examples
+
+## GPUs on K8s - how?
+
+1. Need to use a GPU powered flavour for our instances to provides the physical GPU resource
+2. Need to have the GPU drivers installed on the nodes
+3. Need to be able to connect to the drivers in containers running in pods
+
+https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/
+Leads to https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/overview.html
+This now suggests GPU Operator, which is the way to go. When I started on this in 2020 it wasn't so clear unfortunately.
 
 ## NVidia GPU Operator
 
@@ -28,7 +64,17 @@ https://github.com/AuScalableDroneCloud/nvidia-driver-build-fedora/pkgs/containe
 
 ## GPU support in Jupyterhub and other docker images
 
-Using NVidia's base images instead of default Ubuntu images
+You need to find the right NVidia image and build from there, search tags here: eg: https://hub.docker.com/r/nvidia/cuda/tags?page=1&name=11.8.0-cudnn
+
+Using NVidia's base images instead of default Ubuntu images for Jupyterhub https://github.com/jupyter/docker-stacks
+
+Requesting GPUs in pods, eg:
+```
+       resources:
+        limits:
+          nvidia.com/gpu: 1
+```
+Note that this isn't necessary if we want to share GPU access rather than allocate to specific pods.
 
 Our automated pipeline builds and how we are creating our Jupyterhub images with GPU enabled
 
