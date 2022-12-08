@@ -81,3 +81,22 @@ Our automated pipeline builds and how we are creating our Jupyterhub images with
 - https://github.com/orgs/AuScalableDroneCloud/packages
 - https://github.com/AuScalableDroneCloud/pipelines/pkgs/container/pipeline-gpu
 - https://github.com/AuScalableDroneCloud/pipelines/pkgs/container/pipeline-ml
+
+You can see the build script here https://github.com/AuScalableDroneCloud/pipelines/blob/main/.github/workflows/build-images.yaml
+
+Which calls https://github.com/AuScalableDroneCloud/pipelines/blob/main/update_base.sh
+
+The key element being build_args: `ROOT_CONTAINER=nvidia/cuda:11.7.0-cudnn8-runtime-ubuntu22.04`
+A recent update to the jupyterhub project docker-stacks repo made everything much easier by supporting ROOT_CONTAINER and BASE_CONTAINER args for all their Dockerfiles. 
+
+So we build their docker-stacks-foundation, base-notebook and minimal-notebook images using ROOT_CONTAINER set to the desired nvidia/cuda image to use as the base for all our GPU powered images.
+At the moment we are providing three images for our jupyter environments:
+- base : ubuntu:22.04 + minimal-notebook + our base dockerfile - CPU only base environment
+- gpu : ubuntu:22.04 + cuda:11.7 + minimal-notebook +  our base dockerfile - GPU base environment
+- ml : as above + our ml tools dockerfile  - ML + GPU base environment
+
+## Future work
+
+## Resource monitoring and allocation, quotas, etc
+
+Everything is a bit laissez-faire at the moment, a lot of work will be needed to manage simultaneous workflows in an efficient manner once demand starts ramping up.
