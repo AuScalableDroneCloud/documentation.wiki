@@ -61,6 +61,9 @@ openstack coe cluster show $CLUSTER
 #Get the kubeconfig (writes ./config)
 openstack coe cluster config $CLUSTER
 
+#Set KUBECONFIG and list the nodes
+export KUBECONFIG=`pwd`/config
+kubectl get nodes
 ```
 
 The example templates at: https://dashboard.rc.nectar.org.au/project/cluster_templates provide the base parameters.
