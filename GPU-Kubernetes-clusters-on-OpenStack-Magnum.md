@@ -6,9 +6,13 @@ Owen Kaluza, Monash University 8/12/2022
 
 ## Intro
 
-Assumed Prior Knowledge: able to get credentials, install requirements and launch a K8s cluster with OpenStack via command line, able to deploy and configure helm charts on K8s.
+Assumed Prior Knowledge:
+- able to get credentials, install requirements and launch a K8s cluster with OpenStack via command line
+- able to deploy and configure helm charts on K8s.
 
-Requirements: access to Nectar OpenStack, access to a GPU powered instance flavour (We have GPU hardware via a special allocation at Monash, to create a GPU cluster you need access to a GPU powered flavour on the Nectar cloud)
+Requirements:
+- access to Nectar OpenStack
+- access to a GPU powered instance flavour (We have GPU hardware via a special allocation at Monash, to create a GPU cluster you need access to a GPU powered flavour on the Nectar cloud)
 
 ## OpenStack Magnum
 
