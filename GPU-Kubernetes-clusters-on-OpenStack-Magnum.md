@@ -198,7 +198,7 @@ spec:
     driver:
       #repository: nvcr.io/nvidia
       repository: ghcr.io/auscalabledronecloud
-      version: "510.47.03"
+      version: "515.86.01"
 
     node-feature-discovery:
       worker:
@@ -222,15 +222,15 @@ https://github.com/AuScalableDroneCloud/nvidia-driver-build-fedora/pkgs/containe
 
 For the currently supported kubernetes on Nectar, the recommended prebuilt drivers are:
 - v1.21.1 - [fedora-coreos-32](https://dashboard.rc.nectar.org.au/project/images/fedora-coreos-32/) - 460.32.03 - ghcr.io/auscalabledronecloud/driver:460.32.03-fedora32
-- v1.23.8 - [fedora-coreos-35](https://dashboard.rc.nectar.org.au/project/images/fedora-coreos-35/) - 510.47.03 ghcr.io/auscalabledronecloud/driver:510.47.03-fedora35
+- v1.23.8 - [fedora-coreos-35](https://dashboard.rc.nectar.org.au/project/images/fedora-coreos-35/) - 515.86.01 - ghcr.io/auscalabledronecloud/driver:515.86.01-fedora35
 
-(Note: there are some combinations that have been built but will not work, fedora 35 is required for the 510 driver for example, above images are known to work)
+(Note: there are some combinations that have been built but will not work, fedora 35 is required for the 515 driver for example, above images are known to work)
 
 ## 3. GPU support in Jupyterhub and other docker images
 
 Once gpu operator is up and running, pods running on those nodes should have access to the GPU hardware and the driver running on the node, but still need NVidia driver software in order to connect to the driver and use it -  the best way is to build your docker image using one of the NVidia base images.
 
-Note that your driver version limits the cuda version you can use, I found CUDA 11.2 worked well on 460.32.03, to use cuda 11.7+ requires the 510.47.03 driver, and thus the newer K8s 1.23.
+Note that your driver version limits the cuda version you can use, I found CUDA 11.2 worked well on 460.32.03, to use cuda 11.7+ requires the 515.86.01 driver, and thus the newer K8s 1.23.
 
 You need to find the NVidia image matching your desired cuda version and base OS and build from there, search tags here: eg: https://hub.docker.com/r/nvidia/cuda/tags?page=1&name=11.8.0-cudnn
 
@@ -274,7 +274,7 @@ Not publicly released, so don't share around yet and things might break (AAF/goo
 
 - https://asdc.cloud.edu.au/ - production environment, running K8s 1.21 with NVidia 460 driver - Jupyterhub, Experimental on menu
 <!---
-- https://dev.asdc.cloud.edu.au/ - this is our dev environment, running K8s 1.23 with NVidia 510 driver - ASDC Tools, Jupyterhub - gpu on menu
+- https://dev.asdc.cloud.edu.au/ - this is our dev environment, running K8s 1.23 with NVidia 515 driver - ASDC Tools, Jupyterhub - gpu on menu
 currently down due to volume claim mount issues on K8s 1.23
  -->
 
