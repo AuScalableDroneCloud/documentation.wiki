@@ -12,14 +12,51 @@ Requirements: access to Nectar OpenStack, access to a GPU powered instance flavo
 
 ## OpenStack Magnum
 
-Spins up K8s clusters using OpenStack APIs and resources. Works really nicely and does a huge amount of work for us, if a bit quirky at times (`kubectl -n kube-system delete pod -l app=flannel`), debugging issues can be difficult though.
+Spins up K8s clusters for us using OpenStack APIs and resources. It works really nicely and provides a working cluster with little effort, it can be a bit quirky at times (network issues: `kubectl -n kube-system delete pod -l app=flannel`), debugging problems can be difficult.
 
 To launch our clusters for ASDC we use a script which creates a custom template and then use that to spin up the cluster
 
 https://github.com/AuScalableDroneCloud/DronesVL
 
+See asdc_run.sh
+
+Useful commands
 ```
-commands
+#List clusters
+openstack coe cluster list
+
+#List templates
+openstack coe cluster template list
+
+#Get template details (eg: for reference to create our own below)
+openstack coe cluster template show kubernetes-monash-02-v1.21.1
+
+#Create a template - note floating-ip-disabled, with this ensure $LABELS contains "master_lb_floating_ip_enabled=true"
+openstack coe cluster template create $TEMPLATE --image $IMAGE --keypair $KEYPAIR \
+    --external-network $NETWORK --floating-ip-disabled --master-lb-enabled \
+    --flavor $APP_FLAVOUR --master-flavor $MASTER_FLAVOUR \
+    --docker-volume-size $DOCKER_VOL_SIZE --docker-storage-driver overlay2 \
+    --network-driver $NWDRIVER --coe kubernetes --volume-driver cinder
+    --coe kubernetes --labels $LABELS"
+
+#Example with our settings
+openstack coe cluster template create asdc-k8s-dev-template --image fedora-coreos-35 --keypair ASDC_ODM \
+     --external-network monash --floating-ip-disabled --master-lb-enabled \
+    --flavor m3.xlarge --master-flavor m3.small \ 
+    --docker-volume-size 50 --docker-storage-driver overlay2 \
+    --network-driver  --coe kubernetes --volume-driver cinder \
+    --coe kubernetes --labels container_infra_prefix=registry.rc.nectar.org.au/nectarmagnum/,kube_tag=v1.23.8,flannel_tag=v0.18.1,master_lb_floating_ip_enabled=true,docker_volume_type=standard,availability_zone=monash-02,cinder_csi_enabled=true
+
+#Create a cluster with template
+openstack coe cluster create --cluster-template $TEMPLATE --keypair $KEYPAIR \
+    --master-count $MASTER_NODES --node-count $APP_NODES $CLUSTER
+
+#Show cluster details
+openstack coe cluster show $CLUSTER
+
+#Get the kubeconfig (writes ./config)
+openstack coe cluster config $CLUSTER
+
 ```
 
 The example templates at: https://dashboard.rc.nectar.org.au/project/cluster_templates provide the base parameters.
@@ -27,8 +64,8 @@ Each version of Kubernetes needs a specific image:
 - v1.21.1 - [fedora-coreos-32](https://dashboard.rc.nectar.org.au/project/images/fedora-coreos-32/)
 - v1.23.8 - [fedora-coreos-35](https://dashboard.rc.nectar.org.au/project/images/fedora-coreos-35/)
 
-First thing I learned, the container image is not something you can change, so I had to learn about Fedora CoreOS, which caused me some confusion when I started as there had been a recent merge of two projects (Fedora Atomic and CoreOS), making it incredibly difficult to get relevant search results. It is only loosely related to the old CoreOS and is basically an immutable container optimised version of Fedora.
-This makes it difficult to debug and test certain things as you can't just install some packages in the node, everything needs to run in a container, eventually you get used to it, and when things are running well you should never be messing around in the nodes anyway.
+Firstly, the container image is not something you can change, so I had to learn about Fedora CoreOS, which caused me some confusion when I started as there had been a recent merge of two projects (Fedora Atomic and CoreOS), making it difficult to get relevant search results. It is only loosely related to the old CoreOS and is basically an immutable container optimised version of Fedora.
+This makes it difficult to debug and test certain things as you can't just install some packages in the node, everything needs to run in a container, eventually you get used to it, and when things are running well you shouldn't be messing with the nodes anyway.
 
 ## OpenStack Magnum Nodegroups - a brief primer
 
@@ -40,7 +77,31 @@ This is not a well docoumented feature, but in practice it works well and is sta
 
 It is actually really nice when running, as we gain the abilities to spin up our GPU nodes separately, run separate GPU clusters for different types of hardware, the clusters can be brought down and spun up again or resized on the fly without effecting the main cluster and interrupting the web services.
 
-TODO: command examples
+```
+#Show clusters including nodegroups
+openstack stack list
+
+#Create a nodegroup
+#(Can also provide additional --labels key=value,key=value but MUST also use --merge-labels or will overwrite defaults!)
+openstack coe nodegroup create $CLUSTER $NODEGROUP --flavor $FLAVOUR \
+    --min-nodes 1 --node-count 2 --role $ROLE \
+    --docker-volume-size ${CLUSTER_DOCKER_VOL_SIZE}
+
+#Show details
+openstack coe nodegroup show $CLUSTER $NODEGROUP
+
+#Get nodes by $ROLE value we provided
+kubectl get nodes -l magnum.openstack.org/role=$ROLE
+
+#Then we can taint or label nodes as desired, eg:
+kubectl label nodes $NODE hub.jupyter.org/node-purpose=user --overwrite
+
+#Resize (to 3 nodes)
+openstack coe cluster resize $CLUSTER --nodegroup $NODEGROUP 3
+
+#Delete
+openstack coe nodegroup delete $CLUSTER $NODEGROUP
+```
 
 ## GPUs on K8s - how?
 
