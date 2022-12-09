@@ -48,7 +48,7 @@ openstack coe cluster template create asdc-k8s-dev-template --image fedora-coreo
      --external-network monash --floating-ip-disabled --master-lb-enabled \
     --flavor m3.xlarge --master-flavor m3.small \ 
     --docker-volume-size 50 --docker-storage-driver overlay2 \
-    --network-driver  --coe kubernetes --volume-driver cinder \
+    --network-driver flannel --coe kubernetes --volume-driver cinder \
     --coe kubernetes --labels container_infra_prefix=registry.rc.nectar.org.au/nectarmagnum/,kube_tag=v1.23.8,flannel_tag=v0.18.1,master_lb_floating_ip_enabled=true,docker_volume_type=standard,availability_zone=monash-02,cinder_csi_enabled=true
 
 #Create a cluster with template
