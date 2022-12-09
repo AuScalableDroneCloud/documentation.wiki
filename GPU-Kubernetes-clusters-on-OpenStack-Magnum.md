@@ -283,4 +283,4 @@ The code, everything here https://github.com/AuScalableDroneCloud but the live r
 
 Everything is a bit laissez-faire at the moment, a lot of work will be needed to manage simultaneous jobs in an efficient manner once demand starts ramping up.
 
-MIG - We have some A100 GPUs which allow division of a physical GPU into up to 7 smaller GPUs, this will be useful for managing resources but I haven't tried it out yet.
+MIG - We have some A100 GPUs which allow division of a physical GPU into up to 7 smaller GPUs, this will be useful for managing resources but I haven't tried it out yet - see: https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/gpu-sharing.html
