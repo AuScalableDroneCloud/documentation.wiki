@@ -139,8 +139,6 @@ https://github.com/NVIDIA/gpu-operator/blob/master/deployments/gpu-operator/valu
 We make a few modifications, including changing the driver repo to our own repository ghcr.io/auscalabledronecloud.
 
 ```
-#NOTE: plugin validator requires exclusive access to GPU on node,
-#must remove other pods that use nvidia/gpu resource before re-installing or ugprading
 apiVersion: helm.toolkit.fluxcd.io/v2beta1
 kind: HelmRelease
 metadata:
@@ -199,14 +197,14 @@ spec:
     node-feature-discovery:
       worker:
         tolerations:
-        #Ensure will run on compute cluster nodes
+        #Ensure will run on compute cluster nodes (this matches our nodegroup "role" tag)
         - key: "compute"
           operator: "Exists"
           effect: "NoSchedule"
 
 ```
 
-The reason for this is the kernel version of the driver build must match that of our fedora-coreos-3? images, I found that none of the provided images would work on our OpenStack cluster. (This could have changed, I'll update this info if I find otherwise)
+The reason for this is the kernel version of the driver build must match that of our fedora-coreos-3# images, I found that none of the provided images would work on our OpenStack cluster. (This could have changed, I'll update this info if I find otherwise)
 
 We use this repo to build a custom image with the kernel version in the fedora image provide by Nectar OpenStack and the NVidia driver version we want.
 
@@ -217,14 +215,14 @@ Images are published here and are public:
 https://github.com/AuScalableDroneCloud/nvidia-driver-build-fedora/pkgs/container/driver
 
 For the currently supported kubernetes on Nectar, the recommended prebuilt drivers are:
-- v1.21.1 - [fedora-coreos-32](https://dashboard.rc.nectar.org.au/project/images/fedora-coreos-32/) - [460.32.03](ghcr.io/auscalabledronecloud/driver:460.32.03-fedora32)
-- v1.23.8 - [fedora-coreos-35](https://dashboard.rc.nectar.org.au/project/images/fedora-coreos-35/) - [510.47.03](ghcr.io/auscalabledronecloud/driver:510.47.03-fedora35)
+- v1.21.1 - [fedora-coreos-32](https://dashboard.rc.nectar.org.au/project/images/fedora-coreos-32/) - 460.32.03 - ghcr.io/auscalabledronecloud/driver:460.32.03-fedora32
+- v1.23.8 - [fedora-coreos-35](https://dashboard.rc.nectar.org.au/project/images/fedora-coreos-35/) - 510.47.03 ghcr.io/auscalabledronecloud/driver:510.47.03-fedora35
 
-(Note there are some combinations that have been built but will not work, fedora 35 is required for the 510 driver for example, stick to above images)
+(Note: there are some combinations that have been built but will not work, fedora 35 is required for the 510 driver for example, above images are known to work)
 
 ## 3. GPU support in Jupyterhub and other docker images
 
-Once gpu operator is up and running, pods running on those nodes should have access to the GPU hardware, but need some software in order to use it -  the best way is to build your docker image using one of the NVidia base images.
+Once gpu operator is up and running, pods running on those nodes should have access to the GPU hardware and the driver running on the node, but still need NVidia driver software in order to connect to the driver and use it -  the best way is to build your docker image using one of the NVidia base images.
 
 Note that your driver version limits the cuda version you can use, I found CUDA 11.2 worked well on 460.32.03, to use cuda 11.7+ requires the 510.47.03 driver, and thus the newer K8s 1.23.
 
@@ -240,7 +238,6 @@ If a GPU is requested in a pod, eg:
           nvidia.com/gpu: 1
 ```
 This GPU resource will be consumed and not available to other pods. This isn't necessary if we want to share GPU access rather than allocate to specific pods, the unconsumed GPU resources on the node will still be available.
-
 
 ## Using GPUs in JupyterHub
 
