@@ -67,13 +67,26 @@ Each version of Kubernetes needs a specific image:
 Firstly, the container image is not something you can change, so I had to learn about Fedora CoreOS, which caused me some confusion when I started as there had been a recent merge of two projects (Fedora Atomic and CoreOS), making it difficult to get relevant search results. It is only loosely related to the old CoreOS and is basically an immutable container optimised version of Fedora.
 This makes it difficult to debug and test certain things as you can't just install some packages in the node, everything needs to run in a container, eventually you get used to it, and when things are running well you shouldn't be messing with the nodes anyway.
 
-## OpenStack Magnum Nodegroups - a brief primer
+## GPUs on K8s - how?
 
-In all the provided templates and examples, you only have the option of selecting an image flavour for the "master" node and the "minion" nodes.
-So what if you want to use multiple flavours for minions? (eg: a standard node and a GPU powered node)
+1. Need to use a GPU powered flavour for our instances to provides the physical GPU resource
+2. Need to have the GPU drivers installed on the nodes
+3. Need to be able to connect to the drivers in containers running in pods
 
-### Nodegroups to the rescue! 
-This is not a well docoumented feature, but in practice it works well and is stable: https://specs.openstack.org/openstack/magnum-specs/specs/stein/magnum-nodegroups.html
+https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/
+
+## 1. Get our GPU instances running
+
+In all the provided templates and examples for openstack magnum, you only have the option of selecting an image flavour for the "master" node and the "minion" nodes.
+Assuming we have a GPU flavour, we can launch our base cluster using this flavour for the nodes, everything will be running on our GPU hardware.
+If a computationally intensive job or an ML pipeline manages to crash the node (although resource limits should prevent this) then it will take out everything. 
+Also not great for security to have jupyterhub pods running on the same nodes as our web apps.
+
+So how can we use multiple flavours for minions? (eg: a standard node and a GPU powered node)
+
+### OpenStack Magnum Nodegroups - a brief primer
+
+This is not a well documented feature, but in practice I've found it works well and is stable: https://specs.openstack.org/openstack/magnum-specs/specs/stein/magnum-nodegroups.html
 
 It is actually really nice when running, as we gain the abilities to spin up our GPU nodes separately, run separate GPU clusters for different types of hardware, the clusters can be brought down and spun up again or resized on the fly without effecting the main cluster and interrupting the web services.
 
@@ -103,39 +116,135 @@ openstack coe cluster resize $CLUSTER --nodegroup $NODEGROUP 3
 openstack coe nodegroup delete $CLUSTER $NODEGROUP
 ```
 
-## GPUs on K8s - how?
 
-1. Need to use a GPU powered flavour for our instances to provides the physical GPU resource
-2. Need to have the GPU drivers installed on the nodes
-3. Need to be able to connect to the drivers in containers running in pods
-
-https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/
 Leads to https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/overview.html
 This now suggests GPU Operator, which is the way to go. When I started on this in 2020 it wasn't so clear unfortunately.
 
-## NVidia GPU Operator
+## 2. Install GPU drivers - NVidia GPU Operator
 
 https://github.com/NVIDIA/gpu-operator
 
-- Using the helm chart
-- Modifications for OpenStack Magnum on Nectar
-- About our image builds and different kernel/driver version combinations
+The documentation and quality has been constantly improving since I started using it in 2020, there's now a webinar here (I haven't watched it myself yet)
+https://info.nvidia.com/how-to-use-gpus-on-kubernetes-webinar.html?ondemandrgt=yes#
+
+There is a helm chart that will roll out everything we need
+eg: (we are using fluxcd now but this is an example of a manual install)
+```
+helm install gpu-operator nvidia/gpu-operator --set driver.repository=ghcr.io/auscalabledronecloud --set driver.version=$NVIDIA_DRIVER --wait
+```
+
+Default values are here:
+https://github.com/NVIDIA/gpu-operator/blob/master/deployments/gpu-operator/values.yaml
+
+We make a few modifications, including changing the driver repo to our own repository ghcr.io/auscalabledronecloud.
+
+```
+#NOTE: plugin validator requires exclusive access to GPU on node,
+#must remove other pods that use nvidia/gpu resource before re-installing or ugprading
+apiVersion: helm.toolkit.fluxcd.io/v2beta1
+kind: HelmRelease
+metadata:
+  name: gpu-operator
+  namespace: gpu-operator
+spec:
+  releaseName: gpu-operator
+  chart:
+    spec:
+      chart: gpu-operator
+      sourceRef:
+        kind: HelmRepository
+        name: nvidia
+        namespace: flux-system
+      #Fix version: otherwise will upgrade automatically
+      version: v22.9.0
+  interval: 5m
+  install:
+    remediation:
+      retries: 2
+  # Default values
+  values:
+    # Values for gpu-operator.
+    # This is a YAML-formatted file.
+    # Declare variables to be passed into your templates.
+
+    psp:
+      enabled: true
+      #enabled: false
+
+    daemonsets:
+      tolerations:
+      #Ensure will run on compute cluster nodes
+      - key: "compute"
+        operator: "Exists"
+        effect: "NoSchedule"
+
+    operator:
+      tolerations:
+      #Ensure will run on compute cluster nodes
+      - key: "compute"
+        operator: "Exists"
+        effect: "NoSchedule"
+
+    #https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/gpu-operator-mig.html
+    mig:
+      strategy: none
+      #strategy: mixed
+      #strategy: single
+
+    driver:
+      #repository: nvcr.io/nvidia
+      repository: ghcr.io/auscalabledronecloud
+      version: "510.47.03"
+
+    node-feature-discovery:
+      worker:
+        tolerations:
+        #Ensure will run on compute cluster nodes
+        - key: "compute"
+          operator: "Exists"
+          effect: "NoSchedule"
+
+```
+
+The reason for this is the kernel version of the driver build must match that of our fedora-coreos-3? images, I found that none of the provided images would work on our OpenStack cluster. (This could have changed, I'll update this info if I find otherwise)
+
+We use this repo to build a custom image with the kernel version in the fedora image provide by Nectar OpenStack and the NVidia driver version we want.
+
+https://github.com/AuScalableDroneCloud/nvidia-driver-build-fedora
+
+Images are published here and are public:
 
 https://github.com/AuScalableDroneCloud/nvidia-driver-build-fedora/pkgs/container/driver
 
-## GPU support in Jupyterhub and other docker images
+For the currently supported kubernetes on Nectar, the recommended prebuilt drivers are:
+- v1.21.1 - [fedora-coreos-32](https://dashboard.rc.nectar.org.au/project/images/fedora-coreos-32/) - [460.32.03](ghcr.io/auscalabledronecloud/driver:460.32.03-fedora32)
+- v1.23.8 - [fedora-coreos-35](https://dashboard.rc.nectar.org.au/project/images/fedora-coreos-35/) - [510.47.03](ghcr.io/auscalabledronecloud/driver:510.47.03-fedora35)
 
-You need to find the right NVidia image and build from there, search tags here: eg: https://hub.docker.com/r/nvidia/cuda/tags?page=1&name=11.8.0-cudnn
+(Note there are some combinations that have been built but will not work, fedora 35 is required for the 510 driver for example, stick to above images)
 
-Using NVidia's base images instead of default Ubuntu images for Jupyterhub https://github.com/jupyter/docker-stacks
+## 3. GPU support in Jupyterhub and other docker images
 
-Requesting GPUs in pods, eg:
+Once gpu operator is up and running, pods running on those nodes should have access to the GPU hardware, but need some software in order to use it -  the best way is to build your docker image using one of the NVidia base images.
+
+Note that your driver version limits the cuda version you can use, I found CUDA 11.2 worked well on 460.32.03, to use cuda 11.7+ requires the 510.47.03 driver, and thus the newer K8s 1.23.
+
+You need to find the NVidia image matching your desired cuda version and base OS and build from there, search tags here: eg: https://hub.docker.com/r/nvidia/cuda/tags?page=1&name=11.8.0-cudnn
+
+For example, [OpenDroneMap](https://github.com/OpenDroneMap/ODM) (which we use for our photogrammetry pipelines) bases their gpu image on cuda 11.2 https://github.com/OpenDroneMap/ODM/blob/master/gpu.Dockerfile
+
+### Requesting GPU resources
+If a GPU is requested in a pod, eg:
 ```
        resources:
         limits:
           nvidia.com/gpu: 1
 ```
-Note that this isn't necessary if we want to share GPU access rather than allocate to specific pods.
+This GPU resource will be consumed and not available to other pods. This isn't necessary if we want to share GPU access rather than allocate to specific pods, the unconsumed GPU resources on the node will still be available.
+
+
+## Using GPUs in JupyterHub
+
+In order to provide GPU access in our JupyterHub instance, we are using NVidia's base images instead of default Ubuntu images to build some custom user images for Jupyterhub https://github.com/jupyter/docker-stacks
 
 Our automated pipeline builds and how we are creating our Jupyterhub images with GPU enabled
 
@@ -160,4 +269,6 @@ At the moment we are providing three images for our jupyter environments:
 
 ## Resource monitoring and allocation, quotas, etc
 
-Everything is a bit laissez-faire at the moment, a lot of work will be needed to manage simultaneous workflows in an efficient manner once demand starts ramping up.
+Everything is a bit laissez-faire at the moment, a lot of work will be needed to manage simultaneous jobs in an efficient manner once demand starts ramping up.
+
+MIG - We have some A100 GPUs which allow division of a physical GPU into up to 7 smaller GPUs, this will be useful for managing resources but I haven't tried it out yet.
