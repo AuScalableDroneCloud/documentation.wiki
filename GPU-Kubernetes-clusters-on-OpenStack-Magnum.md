@@ -262,8 +262,6 @@ At the moment we are providing three images for our jupyter environments:
 - gpu : ubuntu:22.04 + cuda:11.7 + minimal-notebook +  our base dockerfile - GPU base environment
 - ml : as above + our ml tools dockerfile  - ML + GPU base environment
 
-## Questions, Future work
-
 ## Try it / Demo
 
 Not publicly released, so don't share around yet and things might break (AAF/google/github login). 
@@ -273,6 +271,10 @@ Not publicly released, so don't share around yet and things might break (AAF/goo
 - https://dev.asdc.cloud.edu.au/ - this is our dev environment, running K8s 1.23 with NVidia 510 driver - ASDC Tools, Jupyterhub - gpu on menu
 currently down due to volume claim mount issues on K8s 1.23
  -->
+
+The code, everything here https://github.com/AuScalableDroneCloud but the live repo for continuous deployment via FluxCD is private and over time all the interesting things have moved into that. I want to make it open source but haven't worked out a model to release the code yet, probably will create a fork and keep the live repo private but I have been advised it's not good for security to have all this in the open... hmmm. 
+
+## Future work
 
 ## Resource monitoring and allocation, quotas, etc
 
