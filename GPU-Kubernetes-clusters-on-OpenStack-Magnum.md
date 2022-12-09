@@ -77,8 +77,6 @@ This makes it difficult to debug and test certain things as you can't just insta
 2. Need to have the GPU drivers installed on the nodes
 3. Need to be able to connect to the drivers in containers running in pods
 
-https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/
-
 ## 1. Get our GPU instances running
 
 In all the provided templates and examples for openstack magnum, you only have the option of selecting an image flavour for the "master" node and the "minion" nodes.
@@ -120,11 +118,12 @@ openstack coe cluster resize $CLUSTER --nodegroup $NODEGROUP 3
 openstack coe nodegroup delete $CLUSTER $NODEGROUP
 ```
 
+## 2. Install GPU drivers - NVidia GPU Operator
+
+https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/
 
 Leads to https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/overview.html
-This now suggests GPU Operator, which is the way to go. When I started on this in 2020 it wasn't so clear unfortunately.
-
-## 2. Install GPU drivers - NVidia GPU Operator
+This now suggests GPU Operator, which is the way to go. When I started on this in 2020 it wasn't so clear.
 
 https://github.com/NVIDIA/gpu-operator
 
