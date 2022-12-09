@@ -11,7 +11,7 @@ Assumed Prior Knowledge:
 - able to deploy and configure helm charts on K8s.
 
 Requirements:
-- access to Nectar OpenStack
+- access to Nectar OpenStack with COE service and required network resources in allocation request
 - access to a GPU powered instance flavour (We have GPU hardware via a special allocation at Monash, to create a GPU cluster you need access to a GPU powered flavour on the Nectar cloud)
 
 ## OpenStack Magnum
