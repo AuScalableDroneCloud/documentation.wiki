@@ -262,7 +262,17 @@ At the moment we are providing three images for our jupyter environments:
 - gpu : ubuntu:22.04 + cuda:11.7 + minimal-notebook +  our base dockerfile - GPU base environment
 - ml : as above + our ml tools dockerfile  - ML + GPU base environment
 
-## Future work
+## Questions, Future work
+
+## Try it / Demo
+
+Not publicly released, so don't share around yet and things might break (AAF/google/github login). 
+
+- https://asdc.cloud.edu.au/ - production environment, running K8s 1.21 with NVidia 460 driver - Jupyterhub, Experimental on menu
+<!---
+- https://dev.asdc.cloud.edu.au/ - this is our dev environment, running K8s 1.23 with NVidia 510 driver - ASDC Tools, Jupyterhub - gpu on menu
+currently down due to volume claim mount issues on K8s 1.23
+ -->
 
 ## Resource monitoring and allocation, quotas, etc
 
