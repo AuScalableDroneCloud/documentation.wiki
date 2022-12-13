@@ -16,7 +16,7 @@ Requirements:
 
 ## OpenStack Magnum
 
-Spins up K8s clusters for us using OpenStack APIs and resources. It works really nicely and provides a working cluster with little effort, it can be a bit quirky at times (network issues: `kubectl -n kube-system delete pod -l app=flannel`), debugging problems can be difficult.
+Spins up K8s clusters for us using OpenStack APIs and resources. It works really nicely and provides a working cluster with little effort, it can be a bit quirky at times (network issues: `kubectl -n kube-system delete pod -l app=flannel` *NOTE, this is now fixed with K8s 1.23.8!*), debugging problems can be difficult.
 
 To launch our clusters for ASDC we use a script which creates a custom template and then use that to spin up the cluster
 
@@ -273,10 +273,7 @@ At the moment we are providing three images for our jupyter environments:
 Not publicly released, so don't share around yet and things might break (AAF/google/github login). 
 
 - https://asdc.cloud.edu.au/ - production environment, running K8s 1.21 with NVidia 460 driver - Jupyterhub, Experimental on menu
-<!---
 - https://dev.asdc.cloud.edu.au/ - this is our dev environment, running K8s 1.23 with NVidia 515 driver - ASDC Tools, Jupyterhub - gpu on menu
-currently down due to volume claim mount issues on K8s 1.23
- -->
 
 The code, everything here https://github.com/AuScalableDroneCloud but the live repo for continuous deployment via FluxCD is private and over time all the interesting things have moved into that. I want to make it open source but haven't worked out a model to release the code yet, probably will create a fork and keep the live repo private but I have been advised it's not good for security to have all this in the open... hmmm. 
 
