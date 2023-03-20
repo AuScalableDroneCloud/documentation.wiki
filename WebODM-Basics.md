@@ -7,3 +7,7 @@ For further assistance, click the "User Guide" button on the menu to the left.
 * Images must overlap by 65% or more. Aim for 70-72%
 * For great 3D, images must overlap by 83%
 * [GCP File](https://github.com/OpenDroneMap/OpenDroneMap/wiki/Running-OpenDroneMap#running-odm-with-ground-control) is optional, but can increase georeferencing accuracy
+
+For additional information or questions relating to Open Drone Map, they have an very active and helpful community at 
+
+For tips and best settings for optimising your drone flights, Pix4D has [quite good documentation](https://support.pix4d.com/hc/en-us/sections/360005616792-Quick-links) with suggested best-settings for particular capture types, for example [forestry](https://support.pix4d.com/hc/en-us/articles/202560159-How-to-improve-the-outputs-of-dense-vegetation-areas-using-PIX4Dmapper).
